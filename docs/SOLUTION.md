@@ -55,6 +55,7 @@ Allowed moves are listed once, in `ClaimStatus`. `Claim` has no setters, so stat
 | Optimistic locking | Two officers can click "Pick up" together. One wins and the other gets a 409. | The loser must reload. |
 | Separate claimant and staff responses | The reserve and officer names must not reach a claimant. Hiding them in the UI would not be enough. | Some repeated fields. |
 | Officer approval limit | Large payments need a manager. | Limits are in code for now. |
+| Maker-checker on payment | Whoever approved a claim cannot settle it. Another officer of the same market, or a manager, must. `Claim` enforces this, so the API refuses it too, not only the screen. | Every payment needs a second person, so a market needs at least two people who can act on it. |
 | One Angular app, two lazy-loaded areas | Shared login, models and components. Claimants do not download staff screens. | Both areas are released together. |
 | Polling for updates | Simple and reliable for a sprint. | Extra requests. Server-sent events would be next. |
 
@@ -83,7 +84,6 @@ The backend owns the contract and publishes it as OpenAPI at `/v3/api-docs`. The
 | Real identity provider | Azure AD or similar. The API already accepts standard JWTs. |
 | Production database | Oracle or SQL Server. Flyway is in place; the scripts need checking on that database. |
 | Reassigning claims | A manager action, needed when an officer is away |
-| Separation of duties | Different people should approve and settle large claims |
 | Running several copies | The relay could send duplicates or out of order. Lock rows (`SKIP LOCKED`) or use change data capture. |
 | Outbox clean-up, metrics, tracing | Scheduled purge, and an alert on the oldest unsent event |
 | Frontend tests | Start with the role guard and the decision form |

@@ -24,6 +24,7 @@ import { StatusBadge } from '../shared/status-badge';
               <dt>Policy</dt><dd>{{ c.policyNumber }}</dd>
               <dt>Incident date</dt><dd>{{ c.incidentDate | date: 'd MMM y' }}</dd>
               <dt>Officer</dt><dd>{{ c.assignedOfficer ?? 'Not assigned' }}</dd>
+              @if (c.approvedBy) { <dt>Approved by</dt><dd>{{ c.approvedBy }}</dd> }
               <dt>Claimant's estimate</dt><dd>{{ c.currency }} {{ c.estimatedAmount | number: '1.2-2' }}</dd>
               <dt>Reserve</dt><dd>{{ c.reserveAmount === null ? 'Not set' : c.currency + ' ' + (c.reserveAmount | number: '1.2-2') }}</dd>
               <dt>Current exposure</dt><dd><strong>{{ c.currency }} {{ c.exposure | number: '1.2-2' }}</strong></dd>
@@ -37,11 +38,15 @@ import { StatusBadge } from '../shared/status-badge';
             <button (click)="act('pick-up')">Pick up this claim</button>
           } @else if (c.status === 'REJECTED' || c.status === 'SETTLED') {
             <p>This claim is closed.</p>
-          } @else if (!canAct()) {
-            <p>{{ c.assignedOfficer }} is handling this claim.</p>
           } @else if (c.status === 'APPROVED') {
             <p>Approved for {{ c.currency }} {{ c.approvedAmount | number: '1.2-2' }}.</p>
-            <button (click)="act('settle')">Mark as settled</button>
+            @if (canSettle()) {
+              <button (click)="act('settle')">Mark as settled</button>
+            } @else {
+              <p class="notice">You approved this claim. Another officer or a manager must settle it.</p>
+            }
+          } @else if (!canAct()) {
+            <p>{{ c.assignedOfficer }} is handling this claim.</p>
           } @else {
             <label>Amount ({{ c.currency }}) <input type="number" min="0.01" step="0.01" [(ngModel)]="amount"></label>
             <div class="row">
@@ -78,6 +83,8 @@ export class StaffClaimPage {
     const s = this.auth.session();
     return s?.role === 'MANAGER' || s?.username === this.claim()?.assignedOfficer;
   });
+  /** Anyone who can open this page covers its market, so only the approver is ruled out. */
+  readonly canSettle = computed(() => this.auth.session()?.username !== this.claim()?.approvedBy);
   amount: number | null = null;
   text = '';
 

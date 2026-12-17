@@ -3,6 +3,7 @@ package com.apac.claims.claim;
 import com.apac.claims.common.ConflictException;
 import com.apac.claims.common.NotAllowedException;
 import com.apac.claims.security.Actor;
+import com.apac.claims.security.Actor.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -38,6 +39,7 @@ public class Claim {
     private BigDecimal estimatedAmount;
     private BigDecimal reserveAmount;
     private BigDecimal approvedAmount;
+    private String approvedBy;
     @Enumerated(EnumType.STRING) @JdbcTypeCode(SqlTypes.VARCHAR)
     private ClaimStatus status;
     private String assignedOfficer;
@@ -114,6 +116,7 @@ public class Claim {
         }
         moveTo(ClaimStatus.APPROVED);
         approvedAmount = amount;
+        approvedBy = actor.username();
         decidedAt = updatedAt;
     }
 
@@ -124,8 +127,17 @@ public class Claim {
         decidedAt = updatedAt;
     }
 
+    /**
+     * Maker-checker: whoever approved the payment cannot also settle it. Any other officer of
+     * this market, or a manager, may do so; it does not have to be the assigned officer.
+     */
     public void settle(Actor actor) {
-        requireHandler(actor);
+        if (actor.role() == Role.CLAIMANT || !actor.markets().contains(market)) {
+            throw new NotAllowedException("Only an officer of this market or a manager can settle claim " + reference);
+        }
+        if (actor.username().equals(approvedBy)) {
+            throw new NotAllowedException("You approved this claim, so someone else must settle it.");
+        }
         moveTo(ClaimStatus.SETTLED);
     }
 
@@ -166,6 +178,7 @@ public class Claim {
     public BigDecimal getEstimatedAmount() { return estimatedAmount; }
     public BigDecimal getReserveAmount() { return reserveAmount; }
     public BigDecimal getApprovedAmount() { return approvedAmount; }
+    public String getApprovedBy() { return approvedBy; }
     public ClaimStatus getStatus() { return status; }
     public String getAssignedOfficer() { return assignedOfficer; }
     public String getOpenQuestion() { return openQuestion; }

@@ -33,7 +33,8 @@ public class DemoDataSeeder implements CommandLineRunner {
     @Override
     public void run(String... args) {
         if (claims.count() > 0) return;
-        Actor alice = user("alice"), bob = user("bob"), sg = user("officer.sg"), my = user("officer.my");
+        Actor alice = user("alice"), bob = user("bob"), sg = user("officer.sg"), sg2 = user("officer2.sg"),
+                my = user("officer.my");
 
         submit(alice, ClaimType.MOTOR, Market.SG, "4200", "Rear-ended at a junction on Orchard Road");
         submit(bob, ClaimType.PROPERTY, Market.SG, "18500", "Kitchen fire damaged cabinets and ceiling");
@@ -50,7 +51,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         UUID settled = submit(bob, ClaimType.MOTOR, Market.SG, "1900", "Cracked windscreen from road debris");
         service.pickUp(sg, settled);
         service.approve(sg, settled, new Amount(new BigDecimal("1750")));
-        service.settle(sg, settled);
+        service.settle(sg2, settled); // not the approver
     }
 
     private UUID submit(Actor who, ClaimType type, Market market, String amount, String description) {

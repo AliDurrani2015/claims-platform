@@ -51,6 +51,7 @@ export interface StaffClaim extends Claim {
   officerAuthority: number;
   needsManager: boolean;
   assignedOfficer: string | null;
+  approvedBy: string | null;
 }
 
 export interface StaffPage { items: StaffClaim[]; total: number; page: number; size: number; }

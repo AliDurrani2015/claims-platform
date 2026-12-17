@@ -41,7 +41,7 @@ class ClaimApiTest {
         send("alice", "/api/claims/" + id + "/information", "{\"answer\":\"Sent by email\"}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UNDER_REVIEW"));
         staff("officer.sg", id, "approve", "{\"amount\":4200}").andExpect(status().isOk());
-        staff("officer.sg", id, "settle", "{}").andExpect(jsonPath("$.status").value("SETTLED"));
+        staff("officer2.sg", id, "settle", "{}").andExpect(jsonPath("$.status").value("SETTLED"));
 
         // Notifications arrive later, through the outbox
         await().atMost(10, SECONDS).untilAsserted(() -> fetch("alice", "/api/notifications")
@@ -59,6 +59,28 @@ class ClaimApiTest {
         String body = fetch("alice", "/api/claims/" + id).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(body).doesNotContain("3333").doesNotContain("reserve").doesNotContain("officer.sg");
+    }
+
+    @Test
+    void theApproverCannotSettleButASecondOfficerCan() throws Exception {
+        String id = submit("alice", "SG", "5000");
+        staff("officer.sg", id, "pick-up", "{}").andExpect(status().isOk());
+        staff("officer.sg", id, "approve", "{\"amount\":4200}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.approvedBy").value("officer.sg"));
+
+        staff("officer.sg", id, "settle", "{}").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("You approved this claim, so someone else must settle it."));
+        // Another market's claim looks like a missing one
+        staff("officer.my", id, "settle", "{}").andExpect(status().isNotFound());
+        fetch("manager", "/api/staff/claims/" + id).andExpect(jsonPath("$.status").value("APPROVED"));
+
+        staff("officer2.sg", id, "settle", "{}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SETTLED"));
+
+        for (String url : List.of("/api/claims", "/api/claims/" + id)) {
+            String body = fetch("alice", url).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertThat(body).doesNotContain("approvedBy").doesNotContain("officer.sg").doesNotContain("officer2.sg");
+        }
     }
 
     @Test

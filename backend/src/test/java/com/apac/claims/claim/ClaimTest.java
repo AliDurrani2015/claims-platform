@@ -9,6 +9,7 @@ import com.apac.claims.security.Actor;
 import com.apac.claims.security.Actor.Role;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Business rules, tested without Spring or a database. */
@@ -16,6 +17,7 @@ class ClaimTest {
 
     private final Actor officer = new Actor("officer.sg", Role.OFFICER, Market.SG);
     private final Actor other = new Actor("officer2.sg", Role.OFFICER, Market.SG);
+    private final Actor otherMarket = new Actor("officer.my", Role.OFFICER, Market.MY);
     private final Actor manager = new Actor("manager", Role.MANAGER, null);
 
     @Test
@@ -64,8 +66,54 @@ class ClaimTest {
         assertThat(claim.exposure()).isEqualByComparingTo("4000");   // our reserve
         claim.approve(officer, money("3500"));
         assertThat(claim.exposure()).isEqualByComparingTo("3500");   // agreed amount
-        claim.settle(officer);
+        claim.settle(other);
         assertThat(claim.exposure()).isEqualByComparingTo("0");      // paid, nothing outstanding
+    }
+
+    @Test
+    void approverCannotSettle() {
+        Claim claim = approvedBy(officer);
+        assertThat(claim.getApprovedBy()).isEqualTo("officer.sg");
+        assertThatThrownBy(() -> claim.settle(officer)).isInstanceOf(NotAllowedException.class)
+                .hasMessage("You approved this claim, so someone else must settle it.");
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.APPROVED);
+    }
+
+    @Test
+    void aManagerWhoApprovedCannotSettleEither() {
+        Claim claim = approvedBy(manager);
+        assertThatThrownBy(() -> claim.settle(manager)).isInstanceOf(NotAllowedException.class);
+        claim.settle(officer); // the assigned officer did not approve it, so may settle
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.SETTLED);
+    }
+
+    @Test
+    void anotherOfficerOfTheMarketOrAManagerCanSettle() {
+        for (Actor second : List.of(other, manager)) {
+            Claim claim = approvedBy(officer);
+            claim.settle(second);
+            assertThat(claim.getStatus()).isEqualTo(ClaimStatus.SETTLED);
+        }
+    }
+
+    @Test
+    void otherMarketsAndClaimantsCannotSettle() {
+        for (Actor outsider : List.of(otherMarket, new Actor("alice", Role.CLAIMANT, null))) {
+            Claim claim = approvedBy(officer);
+            assertThatThrownBy(() -> claim.settle(outsider)).isInstanceOf(NotAllowedException.class);
+            assertThat(claim.getStatus()).isEqualTo(ClaimStatus.APPROVED);
+        }
+    }
+
+    @Test
+    void cannotSettleBeforeApproval() {
+        assertThatThrownBy(() -> pickedUp().settle(other)).isInstanceOf(ConflictException.class);
+    }
+
+    private Claim approvedBy(Actor approver) {
+        Claim claim = pickedUp();
+        claim.approve(approver, money("4000"));
+        return claim;
     }
 
     private Claim pickedUp() {

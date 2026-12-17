@@ -9,6 +9,8 @@ AI generated the bulk of the code, as the brief expects. Section 1 is what I ask
 | Time | Request |
 |---|---|
 | 09:35 | Gave the AI the brief and guidelines. Asked it to build the project in Java, guide me through setup from an empty laptop, and help me understand and explain all of it. |
+| 10:38 | Asked Claude Code to compile and test the backend for the first time. All 14 tests passed with no fixes. |
+| 11:57 | Asked Claude Code to add the maker-checker rule. 20 tests passed. |
 
 ## 2. What the AI proposed
 
@@ -35,3 +37,4 @@ _To be completed by Ali: what I accepted, challenged or overrode, and why._
 
 | Time | What I looked at | Accepted, challenged or overrode | Why |
 |---|---|---|---|
+| 11:57 | Separation of duties. The AI listed it as left out and offered me three possible changes. | Chose this one: the person who approved a claim cannot also settle it. | This is the company's money, so one person's approval is not enough. A second person must check it before it is paid. |
