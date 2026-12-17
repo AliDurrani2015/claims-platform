@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { EMPTY } from 'rxjs';
+import { EMPTY, filter } from 'rxjs';
 import { Api } from './core/api';
 import { Auth } from './core/auth';
 import { Notification } from './core/models';
@@ -45,11 +45,13 @@ export class App {
   readonly notifications = signal<Notification[]>([]);
 
   constructor() {
+    // Clear at once when the user changes, so nobody sees the previous user's messages
+    effect(() => { this.auth.session(); this.notifications.set([]); });
     poll(
       () => {
-        if (this.auth.session()) return this.api.notifications();
-        this.notifications.set([]);
-        return EMPTY;
+        const asked = this.auth.session();
+        // Drop a late answer that belongs to the user who has just signed out
+        return asked ? this.api.notifications().pipe(filter(() => asked === this.auth.session())) : EMPTY;
       },
       (n) => this.notifications.set(n), undefined, 3000,
     );
