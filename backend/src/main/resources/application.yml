@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: claims-platform
+  datasource:
+    url: jdbc:h2:mem:claims;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway owns the schema; Hibernate only checks it matches
+  # Only used when the "kafka" profile is active
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+    consumer:
+      group-id: claims-notifications
+      auto-offset-reset: earliest
+
+server:
+  port: 8080
+
+app:
+  seed-demo-data: true
+  # Development default only. Set JWT_SECRET in any real environment.
+  jwt-secret: ${JWT_SECRET:local-development-secret-change-me-please-32b}
+  outbox:
+    poll-ms: 1000
